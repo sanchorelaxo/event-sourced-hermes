@@ -50,29 +50,16 @@ class Store:
         path = self._path(gid)
         if not os.path.exists(path):
             raise LookupError(f"Graph '{gid}' not found")
-        events = []
         INTERNAL = {"graph.created"}
-        with open(path) as f:
-            for line in f:
-                line = line.strip()
-                if line:
-                    event = json.loads(line)
-                    if skip_internal and event.get("type") in INTERNAL:
-                        continue
-                    events.append(event)
-        return events
+        return [e for e in self._read_all(path)
+                if not skip_internal or e.get("type") not in INTERNAL]
 
     def graph_fork(self, gid: str, at_event_idx: int, name: str) -> str:
         """Fork a graph at a given event index. Returns fork graph_id."""
         path = self._path(gid)
         if not os.path.exists(path):
             raise LookupError(f"Graph '{gid}' not found")
-        events = []
-        with open(path) as f:
-            for line in f:
-                line = line.strip()
-                if line:
-                    events.append(json.loads(line))
+        events = self._read_all(path)
         fgid = self.graph_create(name)
         fpath = self._path(fgid)
         with open(fpath, "w") as f:

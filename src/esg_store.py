@@ -11,7 +11,26 @@ class Store:
     def __init__(self, data_dir: str):
         self.data_dir = data_dir
         os.makedirs(data_dir, exist_ok=True)
-        self._names: dict[str, str] = {}  # name -> graph_id
+        self._names: dict[str, str] = {}
+        self._load_names()
+
+    def _load_names(self):
+        """Rebuild name→graph_id index by scanning all JSONL files."""
+        for fname in os.listdir(self.data_dir):
+            if not fname.endswith(".jsonl"):
+                continue
+            path = os.path.join(self.data_dir, fname)
+            gid = fname[:-6]  # strip .jsonl
+            try:
+                events = self._read_all(path)
+                for event in events:
+                    if event.get("type") == "graph.created":
+                        name = event.get("payload", {}).get("name")
+                        if name:
+                            self._names[name] = gid
+                        break  # only need first graph.created
+            except (json.JSONDecodeError, OSError):
+                continue
 
     def graph_create(self, name: str) -> str:
         """Create a new named graph. Returns graph_id."""

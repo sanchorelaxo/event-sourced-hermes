@@ -21,6 +21,12 @@ def graph_create(name: str) -> str:
 
 
 @mcp.tool
+def graph_ensure(name: str) -> str:
+    """Get or create a named graph. Idempotent — safe for session-logging."""
+    return store.graph_ensure(name)
+
+
+@mcp.tool
 def graph_emit(graph_id: str, event_type: str, payload_json: str = "{}") -> str:
     """Append an event to a graph. payload_json is a JSON string for the payload."""
     payload = json.loads(payload_json)

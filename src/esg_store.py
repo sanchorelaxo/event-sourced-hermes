@@ -26,6 +26,12 @@ class Store:
         self._names[name] = gid
         return gid
 
+    def graph_ensure(self, name: str) -> str:
+        """Return graph_id for name, creating the graph if it doesn't exist."""
+        if name in self._names:
+            return self._names[name]
+        return self.graph_create(name)
+
     def graph_exists(self, gid: str) -> bool:
         """Check whether a graph exists."""
         return os.path.exists(self._path(gid))

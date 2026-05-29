@@ -157,3 +157,26 @@ def test_diff_rejects_unknown_graph(store):
     gid = store.graph_create("exists")
     with pytest.raises(LookupError, match="not found"):
         store.graph_diff(gid, "nonexistent")
+
+
+# ── graph_ensure ─────────────────────────────────────────────────────
+
+def test_ensure_creates_new_graph(store):
+    """graph_ensure creates a new graph when name is unknown."""
+    gid = store.graph_ensure("new-session")
+    assert isinstance(gid, str)
+    assert len(gid) == 8  # UUID8
+    # Verify it's actually stored
+    events = store.graph_events(gid, skip_internal=False)
+    assert len(events) == 1  # graph.created event
+
+
+def test_ensure_returns_existing_graph(store):
+    """graph_ensure returns existing graph_id without creating duplicate."""
+    gid1 = store.graph_ensure("persistent")
+    gid2 = store.graph_ensure("persistent")
+    assert gid1 == gid2
+    # Only one graph.created event
+    events = store.graph_events(gid1, skip_internal=False)
+    created_events = [e for e in events if e["type"] == "graph.created"]
+    assert len(created_events) == 1

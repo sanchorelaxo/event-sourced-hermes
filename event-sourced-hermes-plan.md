@@ -88,38 +88,23 @@ hermes mcp test activegraph
 
 ---
 
-## Phase 2: Hermes tool (bridge)
+## Phase 2: Hermes tool (bridge) ✅ DONE
 
-### Task 2.1: Create esg_log tool
+### Task 2.1: Create esg_log tool ✅
 
-File: `~/.hermes/skills/esg/esg_log.py` (tool script)
-Not a core tool — a script loaded by the skill.
+File: `~/Documents/git/event-sourced-hermes/tools/esg_log.py` (tool script)
+Symlinked in: `~/.hermes/skills/esg/esg_log.py`
 
-```python
-# Called by the esg_session plugin on each hermes turn
-# or manually via skill invocation
-#
-# Logs a turn as: {"role": "user"|"assistant"|"tool",
-#                    "content": "...",
-#                    "model": "deepseek-v4",
-#                    "tools_used": ["web_search", "terminal"],
-#                    "timestamp": ...,
-#                    "session_id": "..."}
-```
+### Task 2.2: Skill for manual logging ✅
 
-Wraps the MCP server's `graph_emit` to append turn events.
-
-### Task 2.2: Skill for manual logging
-
-File: `~/.hermes/skills/esg/SKILL.md` (or install via `hermes skills install`)
-Teaches hermes when and how to call the esg_log tool.
-Covers: setup, configuration, manual vs automatic logging, viewing the log.
+File: `~/.hermes/skills/esg/SKILL.md`
+Teaches Hermes when and how to call the esg_log tool.
 
 ---
 
-## Phase 3: ESB session plugin (auto-logging)
+## Phase 3: ESB session plugin (auto-logging) ✅ DONE
 
-### Task 3.1: Create plugin
+### Task 3.1: Create plugin ✅ DONE
 
 File: `~/.hermes/plugins/esg_session/plugin.py` (or project dir)
 
@@ -139,9 +124,9 @@ and doesn't touch the core tool registry.
 
 ---
 
-## Phase 4: Skills for operations
+## Phase 4: Skills for operations ✅ DONE
 
-### Task 4.1: fork-diff skill
+### Task 4.1: fork-diff skill ✅ DONE
 
 File: `~/.hermes/skills/esg/fork-diff/SKILL.md`
 
@@ -151,7 +136,7 @@ Instructions for:
 - Use case: "I don't like where this session is going, fork from turn 12 with different reasoning"
 - Use case: A/B test the same prompt with two different models
 
-### Task 4.2: replay skill
+### Task 4.2: replay skill ✅ DONE
 
 File: `~/.hermes/skills/esg/replay/SKILL.md`
 
@@ -161,7 +146,7 @@ Instructions for:
 - LLM replay with response caching
 - Crash recovery: resume from last known-good event
 
-### Task 4.3: audit skill
+### Task 4.3: audit skill ✅ DONE
 
 File: `~/.hermes/skills/esg/audit/SKILL.md`
 
@@ -170,7 +155,7 @@ Instructions for:
 - Chain-of-responsibility: trace a decision through all downstream effects
 - Cost analysis: sum tokens/tools across a forked exploration
 
-### Task 4.4: coordination skill
+### Task 4.4: coordination skill ✅ DONE
 
 File: `~/.hermes/skills/esg/coordination/SKILL.md`
 
@@ -181,9 +166,9 @@ Instructions for:
 
 ---
 
-## Phase 5: Reactive behaviors via cron
+## Phase 5: Reactive behaviors via cron ✅ DONE
 
-### Task 5.1: Behavior cron template
+### Task 5.1: Behavior cron template ✅ DONE
 
 A cron job that polls the MCP server for new events matching a pattern:
 ```
@@ -192,7 +177,7 @@ cronjob action='create' schedule='every 30s' \
   skills='["esg/coordination"]'
 ```
 
-### Task 5.2: Example behaviors
+### Task 5.2: Example behaviors ✅ DONE
 
 - `file-changed-validator`: on `file.modified`, run project tests
 - `model-response-auditor`: on `llm.response`, check for PII leakage
@@ -200,9 +185,9 @@ cronjob action='create' schedule='every 30s' \
 
 ---
 
-## Phase 6: Model comparison (stretch)
+## Phase 6: Model comparison (stretch) ✅ DONE
 
-### Task 6.1: Model A/B harness
+### Task 6.1: Model A/B harness ✅ DONE
 
 ```python
 # Fork the same session at turn T, dispatch two subagents with different models

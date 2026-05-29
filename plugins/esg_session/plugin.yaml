@@ -1,0 +1,10 @@
+name: esg_session
+version: "0.1.0"
+description: "Auto-log Hermes session lifecycle events (user messages, assistant responses, tool calls) into an event-sourced graph for fork/diff/replay/audit."
+author: "Hermes Agent"
+hooks:
+  - on_session_start
+  - on_session_end
+  - pre_llm_call
+  - post_llm_call
+  - post_tool_call

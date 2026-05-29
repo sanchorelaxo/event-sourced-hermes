@@ -19,14 +19,45 @@ class Store:
             raise ValueError(f"Graph '{name}' already exists")
         gid = str(uuid.uuid4())[:8]
         path = os.path.join(self.data_dir, f"{gid}.jsonl")
-        if os.path.exists(path):
-            raise ValueError(f"Graph '{name}' already exists")
+        eid = str(uuid.uuid4())[:8]
         with open(path, "w") as f:
-            json.dump({"event": "graph.created", "name": name, "graph_id": gid}, f)
+            json.dump({"id": eid, "type": "graph.created", "payload": {"name": name}}, f)
             f.write("\n")
         self._names[name] = gid
         return gid
 
     def graph_exists(self, gid: str) -> bool:
         """Check whether a graph exists."""
-        return os.path.exists(os.path.join(self.data_dir, f"{gid}.jsonl"))
+        return os.path.exists(self._path(gid))
+
+    def _path(self, gid: str) -> str:
+        return os.path.join(self.data_dir, f"{gid}.jsonl")
+
+    def graph_emit(self, gid: str, event_type: str, payload: dict) -> str:
+        """Append an event to a graph. Returns event_id."""
+        path = self._path(gid)
+        if not os.path.exists(path):
+            raise LookupError(f"Graph '{gid}' not found")
+        eid = str(uuid.uuid4())[:8]
+        event = {"id": eid, "type": event_type, "payload": payload}
+        with open(path, "a") as f:
+            json.dump(event, f)
+            f.write("\n")
+        return eid
+
+    def graph_events(self, gid: str, skip_internal: bool = True) -> list[dict]:
+        """Read all events from a graph. Skips internal events by default."""
+        path = self._path(gid)
+        if not os.path.exists(path):
+            raise LookupError(f"Graph '{gid}' not found")
+        events = []
+        INTERNAL = {"graph.created"}
+        with open(path) as f:
+            for line in f:
+                line = line.strip()
+                if line:
+                    event = json.loads(line)
+                    if skip_internal and event.get("type") in INTERNAL:
+                        continue
+                    events.append(event)
+        return events

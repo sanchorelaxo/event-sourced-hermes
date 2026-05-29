@@ -61,3 +61,23 @@ class Store:
                         continue
                     events.append(event)
         return events
+
+    def graph_fork(self, gid: str, at_event_idx: int, name: str) -> str:
+        """Fork a graph at a given event index. Returns fork graph_id."""
+        path = self._path(gid)
+        if not os.path.exists(path):
+            raise LookupError(f"Graph '{gid}' not found")
+        events = []
+        with open(path) as f:
+            for line in f:
+                line = line.strip()
+                if line:
+                    events.append(json.loads(line))
+        fgid = self.graph_create(name)
+        fpath = self._path(fgid)
+        with open(fpath, "w") as f:
+            for i, event in enumerate(events):
+                if i <= at_event_idx:
+                    json.dump(event, f)
+                    f.write("\n")
+        return fgid

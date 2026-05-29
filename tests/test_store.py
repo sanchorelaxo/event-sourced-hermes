@@ -69,3 +69,47 @@ def test_graph_events_returns_all_when_skip_internal_false(store):
     assert len(events) == 2
     assert events[0]["type"] == "graph.created"
     assert events[1]["type"] == "user.message"
+
+
+# ── graph_fork ──────────────────────────────────────────────
+
+def test_fork_copies_events_up_to_index(store):
+    """graph_fork(at_event_idx) copies events up to that index (inclusive)."""
+    gid = store.graph_create("original")
+    store.graph_emit(gid, "e1", {"n": 1})
+    store.graph_emit(gid, "e2", {"n": 2})
+    store.graph_emit(gid, "e3", {"n": 3})
+
+    fgid = store.graph_fork(gid, at_event_idx=1, name="forked")
+
+    events = store.graph_events(fgid, skip_internal=False)
+    # at_event_idx=1 means indices 0 (graph.created) and 1 (e1) are copied
+    types = [e["type"] for e in events]
+    assert types == ["graph.created", "e1"]
+
+
+def test_fork_is_independent_from_original(store):
+    """Emitting to the fork does not affect the original graph."""
+    gid = store.graph_create("base")
+    store.graph_emit(gid, "e1", {})
+
+    fgid = store.graph_fork(gid, at_event_idx=0, name="branch")
+    store.graph_emit(fgid, "fork-only", {"branch": True})
+    store.graph_emit(gid, "base-only", {"branch": False})
+
+    fork_events = store.graph_events(fgid, skip_internal=True)
+    base_events = store.graph_events(gid, skip_internal=True)
+
+    fork_types = [e["type"] for e in fork_events]
+    base_types = [e["type"] for e in base_events]
+
+    assert "fork-only" in fork_types
+    assert "fork-only" not in base_types
+    assert "base-only" in base_types
+    assert "base-only" not in fork_types
+
+
+def test_fork_rejects_unknown_graph(store):
+    """Forking a nonexistent graph raises LookupError."""
+    with pytest.raises(LookupError, match="not found"):
+        store.graph_fork("nonexistent", at_event_idx=0, name="bad")

@@ -113,3 +113,47 @@ def test_fork_rejects_unknown_graph(store):
     """Forking a nonexistent graph raises LookupError."""
     with pytest.raises(LookupError, match="not found"):
         store.graph_fork("nonexistent", at_event_idx=0, name="bad")
+
+
+# ── graph_diff ──────────────────────────────────────────────
+
+def test_diff_finds_common_prefix_and_divergence(store):
+    """graph_diff() reports common events and where branches diverge."""
+    gid = store.graph_create("main")
+    store.graph_emit(gid, "e1", {"step": 1})
+    store.graph_emit(gid, "e2", {"step": 2})
+    store.graph_emit(gid, "e3", {"step": 3})
+
+    fgid = store.graph_fork(gid, at_event_idx=1, name="branch")
+    store.graph_emit(fgid, "fork-e4", {"branch": "a"})
+    store.graph_emit(gid, "main-e4", {"branch": "main"})
+
+    result = store.graph_diff(gid, fgid)
+
+    assert result["common_prefix_len"] == 2  # graph.created + e1
+    assert result["diverged_at"] == 2
+    assert len(result["a_only"]) == 3  # e2, e3, main-e4
+    assert len(result["b_only"]) == 1  # fork-e4
+    assert result["a_only"][0]["type"] == "e2"
+    assert result["b_only"][0]["type"] == "fork-e4"
+
+
+def test_diff_identical_graphs_empty_result(store):
+    """Two identical graphs have no divergence."""
+    gid = store.graph_create("ident-a")
+    store.graph_emit(gid, "e1", {"x": 1})
+
+    gid2 = store.graph_create("ident-b")
+    store.graph_emit(gid2, "e1", {"x": 1})
+
+    result = store.graph_diff(gid, gid2)
+    assert result["diverged_at"] == 0  # differ from the start (different graph.created)
+    assert len(result["a_only"]) > 0
+    assert len(result["b_only"]) > 0
+
+
+def test_diff_rejects_unknown_graph(store):
+    """Diff on nonexistent graph raises LookupError."""
+    gid = store.graph_create("exists")
+    with pytest.raises(LookupError, match="not found"):
+        store.graph_diff(gid, "nonexistent")

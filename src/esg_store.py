@@ -81,3 +81,33 @@ class Store:
                     json.dump(event, f)
                     f.write("\n")
         return fgid
+
+    def graph_diff(self, gid_a: str, gid_b: str) -> dict:
+        """Compare two graphs. Returns common prefix and per-branch divergences."""
+        path_a, path_b = self._path(gid_a), self._path(gid_b)
+        for p, g in [(path_a, gid_a), (path_b, gid_b)]:
+            if not os.path.exists(p):
+                raise LookupError(f"Graph '{g}' not found")
+        events_a = self._read_all(path_a)
+        events_b = self._read_all(path_b)
+        common = 0
+        for ea, eb in zip(events_a, events_b):
+            if json.dumps(ea, sort_keys=True) == json.dumps(eb, sort_keys=True):
+                common += 1
+            else:
+                break
+        return {
+            "common_prefix_len": common,
+            "diverged_at": common,
+            "a_only": events_a[common:],
+            "b_only": events_b[common:],
+        }
+
+    def _read_all(self, path: str) -> list[dict]:
+        events = []
+        with open(path) as f:
+            for line in f:
+                line = line.strip()
+                if line:
+                    events.append(json.loads(line))
+        return events
